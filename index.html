@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poké Loja 3.1 - Captura de Cartas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset e Configurações Globais */
+        :root {
+            --primary-blue: #3B82F6;
+            --secondary-yellow: #FBBF24;
+            --dark-blue: #1E3A8A;
+            --light-bg: #F0F4F8;
+            --text-dark: #1F2937;
+            --text-light: #FFFFFF;
+            --card-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --border-radius: 16px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #60A5FA, #3B82F6);
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+        
+        body.cart-open, body.game-open {
+            overflow: hidden;
+        }
+
+        /* Cabeçalho */
+        header {
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 100;
+        }
+        
+        .header-spacer {
+            width: 48px; /* Mesmo tamanho do ícone do carrinho para balancear */
+        }
+
+        .logo-container {
+            text-align: center;
+        }
+
+        .logo-img {
+            max-width: 350px;
+            height: auto;
+        }
+
+        /* Ícone do Carrinho */
+        .cart-icon-container {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cart-icon {
+            width: 48px;
+            height: 48px;
+            fill: var(--dark-blue);
+            transition: transform 0.2s ease;
+        }
+        .cart-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .cart-counter {
+            position: absolute; top: -5px; right: -10px; background-color: #EF4444; color: white; border-radius: 50%; width: 24px; height: 24px; display: flex; justify-content: center; align-items: center; font-size: 0.8rem; font-weight: 700; border: 2px solid white; opacity: 0; transform: scale(0); transition: opacity 0.2s, transform 0.2s;
+        }
+
+        .cart-counter.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Banner da Equipe */
+        .team-banner {
+            width: 100%; height: 350px; margin-bottom: 40px; overflow: hidden; position: relative; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .team-banner img {
+            width: 100%; height: 100%; object-fit: cover; object-position: center 30%; filter: saturate(1.1);
+        }
+        
+        .team-banner::after {
+            content: 'Bem-vindo, Treinador!'; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); color: white; font-size: 2.5rem; font-weight: 700; text-shadow: 2px 2px 8px rgba(0,0,0,0.7); text-align: center;
+        }
+
+        /* Conteúdo Principal */
+        .container {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+        }
+        
+        /* Vitrine de Cartas */
+        .vitrine {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 30px;
+        }
+
+        .card {
+            border-radius: var(--border-radius); box-shadow: var(--card-shadow); text-align: center; padding: 20px; transition: transform 0.3s ease, box-shadow 0.3s ease; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; border: 3px solid rgba(255,255,255,0.5);
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.03); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .card-img-container {
+            background: rgba(255,255,255,0.3); border-radius: 10px; padding: 10px; margin-bottom: 15px; height: 250px; display: flex; align-items: center; justify-content: center; z-index: 2;
+        }
+
+        .card img {
+            max-width: 100%; max-height: 100%; object-fit: contain;
+        }
+        
+        .card-info { z-index: 2; background: rgba(255,255,255,0.6); backdrop-filter: blur(5px); border-radius: 10px; padding: 10px 0; }
+        .card h2 { font-size: 1.25rem; margin-bottom: 5px; color: var(--text-dark); }
+        .card .price { font-size: 1.1rem; font-weight: 600; color: var(--dark-blue); margin-bottom: 15px; }
+        .buy-btn { background: linear-gradient(45deg, var(--secondary-yellow), #F59E0B); color: var(--dark-blue); font-weight: 600; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease; border: 2px solid var(--dark-blue); z-index: 2; }
+        .buy-btn:hover { transform: scale(1.05); box-shadow: 0 4px 15px rgba(251, 191, 36, 0.5); }
+
+        /* Temas dos Cards */
+        .type-fire { background: linear-gradient(135deg, #fb923c, #f97316); }
+        .type-water { background: linear-gradient(135deg, #7dd3fc, #38bdf8); }
+        .type-grass { background: linear-gradient(135deg, #a3e635, #84cc16); }
+        .type-electric { background: linear-gradient(135deg, #fde047, #facc15); }
+        .type-psychic { background: linear-gradient(135deg, #c084fc, #a855f7); }
+        .type-normal { background: linear-gradient(135deg, #e7e5e4, #d6d3d1); }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; opacity: 0.15; z-index: 1; }
+        .type-fire::before { background-image: url('https://www.transparenttextures.com/patterns/flame.png'); }
+        .type-water::before { background-image: url('https://www.transparenttextures.com/patterns/subtle-waves.png'); }
+        .type-grass::before { background-image: url('https://www.transparenttextures.com/patterns/leaves.png'); }
+        .type-electric::before { background-image: url('https://www.transparenttextures.com/patterns/bolt.png'); }
+        .type-psychic::before { background-image: url('https://www.transparenttextures.com/patterns/galaxy.png'); }
+        .type-normal::before { background-image: url('https://www.transparenttextures.com/patterns/lined-paper.png'); }
+
+        /* Carrinho de Compras */
+        .cart-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; z-index: 1000; }
+        .cart-overlay.visible { opacity: 1; visibility: visible; }
+        .cart-sidebar { position: fixed; top: 0; right: 0; width: 100%; max-width: 400px; height: 100%; background-color: var(--text-light); box-shadow: -10px 0 20px rgba(0,0,0,0.1); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 1001; display: flex; flex-direction: column; padding: 25px; }
+        .cart-sidebar.visible { transform: translateX(0); }
+        .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .cart-header h2 { border-bottom: none; padding-bottom: 0; }
+        .close-cart-btn { font-size: 2rem; cursor: pointer; background: none; border: none; color: #9CA3AF; }
+        #cart-items { flex-grow: 1; list-style: none; overflow-y: auto; }
+        #cart-items li { display: flex; justify-content: space-between; align-items: center; padding: 10px 5px; border-bottom: 1px solid var(--light-bg); }
+        .cart-total { margin-top: 20px; text-align: right; font-size: 1.2rem; font-weight: 700; }
+        .checkout-btn { width: 100%; margin-top: 20px; background: var(--primary-blue); color: var(--text-light); padding: 15px; border: none; border-radius: 10px; font-size: 1.1rem; cursor: pointer; }
+        .empty-cart-message { text-align: center; color: #9CA3AF; padding: 20px 0; }
+
+        /* Modal de Compra */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: none; justify-content: center; align-items: center; z-index: 1002; }
+        .modal-content { background: white; padding: 40px; border-radius: var(--border-radius); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        .modal-content h3 { font-size: 1.8rem; margin-bottom: 15px; }
+        .modal-content p { font-size: 1.1rem; margin-bottom: 25px; }
+        .close-modal-btn { background: var(--primary-blue); color: var(--text-light); padding: 12px 30px; border: none; border-radius: 50px; cursor: pointer; font-size: 1rem; }
+
+        /* --- JOGO DE ABERTURA DE PACOTE --- */
+        #pack-opening-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px);
+            display: none; /* Alterado por JS */
+            justify-content: center; align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+        #pack-container { cursor: pointer; text-align: center; }
+        #pack-image {
+            width: 250px;
+            animation: glowing 2s infinite ease-in-out, float 3s infinite ease-in-out;
+        }
+        #pack-message {
+            color: white; font-size: 1.5rem; font-weight: 600; margin-top: 20px;
+            text-shadow: 0 0 10px #fff, 0 0 20px var(--secondary-yellow);
+        }
+        @keyframes glowing {
+            0%, 100% { filter: drop-shadow(0 0 10px #FBBF24); }
+            50% { filter: drop-shadow(0 0 25px #FBBF24); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        #reveal-area { width: 300px; height: 420px; }
+        .reveal-card { background-color: transparent; width: 100%; height: 100%; perspective: 1000px; }
+        .reveal-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.8s; transform-style: preserve-3d; } /* CORREÇÃO AQUI */
+        .reveal-card.flipped .reveal-card-inner { transform: rotateY(180deg); }
+        .reveal-card-front, .reveal-card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: var(--border-radius); }
+        .reveal-card-front { background: #1E3A8A; background-image: url('https://www.transparenttextures.com/patterns/stardust.png'); font-size: 5rem; color: var(--secondary-yellow); }
+        .reveal-card-back { transform: rotateY(180deg); padding: 20px; text-align: center; }
+        .glow-common { box-shadow: 0 0 20px 5px #2ecc71; }
+        .glow-rare { box-shadow: 0 0 25px 8px #3498db; }
+        .glow-legendary { box-shadow: 0 0 30px 10px #f1c40f; }
+        .close-game-btn { margin-top: 20px; background: #EF4444; color: white; padding: 10px 25px; border-radius: 50px; border: none; cursor: pointer; font-size: 1rem; font-weight: 600; display: none; }
+
+        /* Rodapé */
+        footer { text-align: center; padding: 40px 20px; margin-top: 50px; color: var(--text-light); background-color: var(--dark-blue); }
+        
+        /* Responsividade */
+        @media (max-width: 576px) { .logo-img { max-width: 200px; } .header-spacer { width: 40px; } .cart-icon { width: 40px; height: 40px; } .team-banner { height: 200px; } .team-banner::after { font-size: 1.5rem; width: 90%; } .vitrine { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-spacer"></div>
+        <div class="logo-container">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/International_Pok%C3%A9mon_logo.svg/1024px-International_Pok%C3%A9mon_logo.svg.png" alt="Logo Pokémon" class="logo-img">
+        </div>
+        <div class="cart-icon-container" id="cart-icon-container">
+            <svg class="cart-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.29977 5H21L19 12H7.37671M6.29977 5L3 2M6.29977 5L7.37671 12M7.37671 12L8 14H18.5M19 12H7.37671M17 19C17 19.5523 16.5523 20 16 20C15.4477 20 15 19.5523 15 19C15 18.4477 15.4477 18 16 18C16.5523 18 17 18.4477 17 19ZM11 19C11 19.5523 10.5523 20 10 20C9.44772 20 9 19.5523 9 19C9 18.4477 9.44772 18 10 18C10.5523 18 11 18.4477 11 19Z" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="cart-counter" id="cart-counter">0</span>
+        </div>
+    </header>
+
+    <section class="team-banner">
+        <img src="https://wallpapers.com/images/hd/all-pokemon-pictures-ti0jf6yjym5p0t8p.jpg" alt="Equipe Pokémon">
+    </section>
+
+    <div class="container">
+        <main>
+            <div class="vitrine" id="pokemon-cards"></div>
+        </main>
+    </div>
+
+    <!-- Carrinho Sidebar -->
+    <div class="cart-overlay" id="cart-overlay"></div>
+    <aside class="cart-sidebar" id="cart-sidebar">
+        <div class="cart-header">
+            <h2>Meu Carrinho</h2>
+            <button class="close-cart-btn" id="close-cart-btn">&times;</button>
+        </div>
+        <ul id="cart-items">
+            <p class="empty-cart-message">Seu carrinho está vazio.</p>
+        </ul>
+        <div class="cart-total">
+            <p>Total: <span id="total-price">R$ 0,00</span></p>
+        </div>
+        <button class="checkout-btn" id="checkout-button">Finalizar Compra</button>
+    </aside>
+
+    <footer>
+        <p>✔ Todos os direitos reservados a Ash Jr.</p>
+    </footer>
+
+    <!-- Modal de Confirmação de Compra -->
+    <div class="modal-overlay" id="confirmation-modal">
+        <div class="modal-content">
+            <h3>Compra Realizada!</h3>
+            <p>Você ganhou um pacote de cartas!</p>
+            <button class="close-modal-btn" id="close-modal">Abrir Pacote</button>
+        </div>
+    </div>
+
+    <!-- Jogo de Abertura de Pacote -->
+    <div id="pack-opening-overlay">
+        <div id="pack-container">
+            <img id="pack-image" src="https://http2.mlstatic.com/D_NQ_NP_945288-MLB83787992765_042025-O.webp" alt="Pacote de Cartas Pokémon">
+            <p id="pack-message">Clique para abrir!</p>
+        </div>
+        <div id="reveal-area"></div>
+        <button id="close-game-btn" class="close-game-btn">Fechar</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- BANCO DE DADOS ---
+            const pokemonData = [
+                { id: 1, name: 'Bulbasaur', price: 150.50, image: 'https://repositorio.sbrauble.com/arquivos/in/pokemon_bkp/cd/72/314.png', type: 'grass' },
+                { id: 2, name: 'Squirtle', price: 180.00, image: 'https://http2.mlstatic.com/D_NQ_NP_988689-MLB74675111114_022024-O-carta-pokemon-squirtle-ilustraco-rara.webp', type: 'water' },
+                { id: 3, name: 'Charmander', price: 200.00, image: 'https://assets.pokemon.com/static-assets/content-assets/cms2-pt-br/img/cards/web/SV3PT5/SV3PT5_PT-BR_4.png', type: 'fire' },
+                { id: 4, name: 'Pikachu', price: 250.00, image: 'https://img.mypcards.com/img/2/1839/pokemon_sv2_063_193/pokemon_sv2_063_193_en.jpg', type: 'electric' },
+                { id: 5, name: 'Jigglypuff', price: 125.75, image: 'https://m.media-amazon.com/images/I/71Yp9eirBQL._UF894,1000_QL80_.jpg', type: 'normal' },
+                { id: 6, name: 'Meowth', price: 140.00, image: 'https://cdn.awsli.com.br/2500x2500/792/792808/produto/197827830/24756297image-hsc0pdnfig.png', type: 'normal' },
+                { id: 7, name: 'Mewtwo', price: 500.00, image: 'https://m.media-amazon.com/images/I/51QO4llkk7L.jpg', type: 'psychic' },
+                { id: 8, name: 'Eevee', price: 225.50, image: 'https://cdn.awsli.com.br/800x800/792/792808/produto/189942755/26340551image-iemdqq.jpg', type: 'normal' },
+                { id: 9, name: 'Snorlax', price: 300.00, image: 'https://repositorio.sbrauble.com/arquivos/in/pokemon_bkp/cd/243/515ss_224.jpg', type: 'normal' }
+            ];
+
+            const packPokemons = {
+                common: [
+                    { name: 'Caterpie', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/010.png', type: 'grass' },
+                    { name: 'Pidgey', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/016.png', type: 'normal' },
+                    { name: 'Rattata', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/019.png', type: 'normal' },
+                ],
+                rare: [
+                    { name: 'Vulpix', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/037.png', type: 'fire' },
+                    { name: 'Psyduck', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/054.png', type: 'water' },
+                    { name: 'Abra', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/063.png', type: 'psychic' },
+                ],
+                legendary: [
+                    { name: 'Articuno', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/144.png', type: 'water' },
+                    { name: 'Zapdos', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/145.png', type: 'electric' },
+                    { name: 'Moltres', image: 'https://assets.pokemon.com/assets/cms2/img/pokedex/full/146.png', type: 'fire' },
+                ]
+            };
+
+            // --- ESTADO DO JOGO E VARIÁVEIS DO DOM ---
+            let cart = [];
+            const pokemonCardsContainer = document.getElementById('pokemon-cards');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const totalPriceElement = document.getElementById('total-price');
+            const checkoutButton = document.getElementById('checkout-button');
+            const modal = document.getElementById('confirmation-modal');
+            const closeModalButton = document.getElementById('close-modal');
+            const cartIconContainer = document.getElementById('cart-icon-container');
+            const cartCounter = document.getElementById('cart-counter');
+            const cartSidebar = document.getElementById('cart-sidebar');
+            const cartOverlay = document.getElementById('cart-overlay');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            
+            // Elementos do jogo de pacote
+            const packOverlay = document.getElementById('pack-opening-overlay');
+            const packContainer = document.getElementById('pack-container');
+            const revealArea = document.getElementById('reveal-area');
+            const closeGameBtn = document.getElementById('close-game-btn');
+
+            // --- FUNÇÕES DA LOJA ---
+            function renderPokemonCards() {
+                pokemonCardsContainer.innerHTML = '';
+                pokemonData.forEach(pokemon => {
+                    pokemonCardsContainer.innerHTML += `<div class="card type-${pokemon.type}"><div class="card-img-container"><img src="${pokemon.image}" alt="Carta do ${pokemon.name}"></div><div class="card-info"><h2>${pokemon.name}</h2><p class="price">R$ ${pokemon.price.toFixed(2).replace('.', ',')}</p></div><button class="buy-btn" data-id="${pokemon.id}">Capturar!</button></div>`;
+                });
+            }
+            
+            function updateCart() {
+                cartCounter.textContent = cart.length;
+                cart.length > 0 ? cartCounter.classList.add('visible') : cartCounter.classList.remove('visible');
+                cartItemsContainer.innerHTML = cart.length === 0 ? '<p class="empty-cart-message">Seu carrinho está vazio.</p>' : '';
+                cart.forEach(item => {
+                    cartItemsContainer.innerHTML += `<li><span>${item.name}</span><span>R$ ${item.price.toFixed(2).replace('.', ',')}</span></li>`;
+                });
+                const totalPrice = cart.reduce((sum, item) => sum + item.price, 0);
+                totalPriceElement.textContent = `R$ ${totalPrice.toFixed(2).replace('.', ',')}`;
+            }
+            
+            function addToCart(pokemonId) {
+                const pokemonToAdd = pokemonData.find(p => p.id === pokemonId);
+                if (pokemonToAdd) { cart.push(pokemonToAdd); updateCart(); }
+            }
+            
+            function clearCart() { cart = []; updateCart(); }
+            function openCart() { cartOverlay.classList.add('visible'); cartSidebar.classList.add('visible'); document.body.classList.add('cart-open'); }
+            function closeCart() { cartOverlay.classList.remove('visible'); cartSidebar.classList.remove('visible'); document.body.classList.remove('cart-open'); }
+
+            // --- FUNÇÕES DO JOGO DE PACOTE ---
+            function startGame() {
+                packOverlay.style.display = 'flex';
+                document.body.classList.add('game-open');
+                // Reseta o estado visual do jogo
+                packContainer.style.display = 'block';
+                revealArea.innerHTML = '';
+                closeGameBtn.style.display = 'none';
+            }
+
+            function openPack() {
+                packContainer.style.display = 'none'; // Esconde o pacote
+
+                // Sorteia um Pokémon
+                const rand = Math.random() * 100;
+                let rarity, characterPool;
+                if (rand < 60) { rarity = 'common'; characterPool = packPokemons.common; } // 60% chance
+                else if (rand < 90) { rarity = 'rare'; characterPool = packPokemons.rare; } // 30% chance
+                else { rarity = 'legendary'; characterPool = packPokemons.legendary; } // 10% chance
+                
+                const randomIndex = Math.floor(Math.random() * characterPool.length);
+                const drawnCharacter = characterPool[randomIndex];
+
+                // Exibe a carta para ser revelada
+                displayRevealedCard(drawnCharacter, rarity);
+            }
+
+            function displayRevealedCard(character, rarity) {
+                const rarityClasses = {
+                    common: { glow: 'glow-common', text: 'text-green-400', typeClass: 'type-grass' },
+                    rare: { glow: 'glow-rare', text: 'text-blue-400', typeClass: 'type-water' },
+                    legendary: { glow: 'glow-legendary', text: 'text-yellow-400', typeClass: 'type-electric' }
+                };
+                const classes = rarityClasses[rarity];
+
+                revealArea.innerHTML = `
+                    <div id="reveal-card" class="reveal-card">
+                        <div class="reveal-card-inner">
+                            <div class="reveal-card-front">?</div>
+                            <div class="reveal-card-back ${classes.typeClass} ${classes.glow}">
+                                <div class="card-img-container" style="height: 200px; background: rgba(255,255,255,0.2);"><img src="${character.image}" alt="${character.name}" style="max-width: 90%; max-height: 90%; object-fit: contain;"></div>
+                                <h3 style="font-size: 1.5rem; font-weight: 700; color: white; text-shadow: 1px 1px 3px black; margin-top: 10px;">${character.name}</h3>
+                                <p style="font-weight: 600;" class="${classes.text}">${rarity.charAt(0).toUpperCase() + rarity.slice(1)}</p>
+                            </div>
+                        </div>
+                    </div>`;
+
+                setTimeout(() => {
+                    document.getElementById('reveal-card').classList.add('flipped');
+                    closeGameBtn.style.display = 'block'; // Mostra o botão de fechar após a animação
+                }, 100);
+            }
+
+            function closeGame() {
+                packOverlay.style.display = 'none';
+                document.body.classList.remove('game-open');
+            }
+
+            // --- EVENT LISTENERS ---
+            pokemonCardsContainer.addEventListener('click', (e) => { if (e.target.classList.contains('buy-btn')) addToCart(parseInt(e.target.dataset.id)); });
+            checkoutButton.addEventListener('click', () => { if (cart.length > 0) { closeCart(); modal.style.display = 'flex'; } else { alert('Seu carrinho está vazio!'); } });
+            closeModalButton.addEventListener('click', () => { modal.style.display = 'none'; clearCart(); startGame(); });
+            cartIconContainer.addEventListener('click', openCart);
+            closeCartBtn.addEventListener('click', closeCart);
+            cartOverlay.addEventListener('click', closeCart);
+            packContainer.addEventListener('click', openPack);
+            closeGameBtn.addEventListener('click', closeGame);
+
+            // --- INICIALIZAÇÃO ---
+            renderPokemonCards();
+            updateCart();
+        });
+    </script>
+</body>
+</html>
